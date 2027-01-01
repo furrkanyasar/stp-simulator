@@ -3,7 +3,7 @@ export type CostStandard = 'short' | 'long';
 export type LinkSpeed = '10M' | '100M' | '1G' | '10G' | '40G' | '100G';
 export type Language = 'en' | 'tr';
 
-export type PortRole = 'ROOT' | 'DESIGNATED' | 'ALTERNATE' | 'BACKUP' | 'DISABLED' | 'RP-M0' | 'DP-M0' | 'BLK' | 'AP-M0' | 'DISC';
+export type PortRole = 'ROOT' | 'DESIGNATED' | 'ALTERNATE' | 'BACKUP' | 'DISABLED';
 export type PortState = 'FORWARDING' | 'LEARNING' | 'LISTENING' | 'BLOCKING' | 'DISCARDING' | 'DISABLED';
 
 /** IEEE 802.1D STP Timer parameters (controlled by Root Bridge) */
@@ -22,7 +22,7 @@ export const DEFAULT_STP_TIMERS: STPTimers = {
 export interface SwitchNode {
   id: string;
   name: string;
-  priority: number; // Increment of 4096 (e.g. 32768, 4096, 0)
+  priority: number; // Increment of 4096 (0–61440)
   mac: string; // e.g. "00:50:56:A1:B2:C1"
   vlan: number; // default 1
   x: number;
@@ -31,6 +31,7 @@ export interface SwitchNode {
   rootPathCost: number;
   rootPortId: string | null;
   designatedRootId: string | null;
+  messageAge?: number;
 }
 
 export interface Port {
@@ -42,7 +43,7 @@ export interface Port {
   role: PortRole;
   state: PortState;
   connectedLinkId: string | null;
-  customCost?: number; // Manual override cost
+  customCost?: number; // Manual port-level override cost
 }
 
 export interface LinkConnection {
@@ -57,12 +58,14 @@ export interface LinkConnection {
   customCost?: number;
 }
 
-/** IEEE 802.1D BPDU (Bridge Protocol Data Unit) Frame */
+/** IEEE 802.1D / 802.1w / 802.1s BPDU (Bridge Protocol Data Unit) Frame */
 export interface BPDUFrame {
   rootBridgeId: string;
   rootPathCost: number;
   senderBridgeId: string;
   senderPortId: string;
+  senderPortNumber: number;
+  senderPortName: string;
   senderPortPriority: number;
   messageAge: number;
   maxAge: number;
@@ -81,19 +84,12 @@ export interface SyslogEntry {
   highlightLinkId?: string;
 }
 
-export interface MSTPInstance {
-  instanceId: number;
-  name: string;
-  vlans: string;
-  rootSwitchId: string;
-}
-
 export interface ConvergenceResult {
   switches: Map<string, SwitchNode>;
   ports: Map<string, Port>;
   links: Map<string, LinkConnection>;
   rootSwitchId: string | null;
+  rootSwitchIds: string[];
   logs: SyslogEntry[];
-  stepByStepLogs: SyslogEntry[][];
   bpduFrames: Map<string, BPDUFrame>; // linkId -> simulated BPDU
 }
